@@ -1,6 +1,9 @@
 import path from "node:path";
 import { formatErrorMessage } from "../infra/errors.js";
-import { fetchWithSsrFGuard, withStrictGuardedFetchMode } from "../infra/net/fetch-guard.js";
+import {
+  fetchWithSsrFGuard,
+  withTrustedEnvProxyGuardedFetchMode,
+} from "../infra/net/fetch-guard.js";
 import type { LookupFn, PinnedDispatcherPolicy, SsrFPolicy } from "../infra/net/ssrf.js";
 import { redactSensitiveText } from "../logging/redact.js";
 import { detectMime, extensionForMime } from "./mime.js";
@@ -112,7 +115,7 @@ export async function fetchRemoteMedia(options: FetchMediaOptions): Promise<Fetc
   let release: (() => Promise<void>) | null = null;
   const runGuardedFetch = async (policy?: PinnedDispatcherPolicy) =>
     await fetchWithSsrFGuard(
-      withStrictGuardedFetchMode({
+      withTrustedEnvProxyGuardedFetchMode({
         url,
         fetchImpl,
         init: requestInit,
