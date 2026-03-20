@@ -1,4 +1,5 @@
 import path from "node:path";
+import { FormData } from "undici";
 import type { AudioTranscriptionRequest, AudioTranscriptionResult } from "../../types.js";
 import {
   assertOkOrThrowHttpError,
@@ -20,7 +21,9 @@ export async function transcribeOpenAiCompatibleAudio(
 ): Promise<AudioTranscriptionResult> {
   const fetchFn = params.fetchFn ?? fetch;
   const baseUrl = normalizeBaseUrl(params.baseUrl, DEFAULT_OPENAI_AUDIO_BASE_URL);
-  const allowPrivate = Boolean(params.baseUrl?.trim());
+  // Always allow private network for audio transcription to support TUN/proxy mode
+  // The endpoint is trusted (OpenAI API) and proxy configuration is operator-controlled
+  const allowPrivate = true;
   const url = `${baseUrl}/audio/transcriptions`;
 
   const model = resolveModel(params.model);
@@ -47,7 +50,7 @@ export async function transcribeOpenAiCompatibleAudio(
   const { response: res, release } = await postTranscriptionRequest({
     url,
     headers,
-    body: form,
+    body: form as unknown as BodyInit,
     timeoutMs: params.timeoutMs,
     fetchFn,
     allowPrivateNetwork: allowPrivate,

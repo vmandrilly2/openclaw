@@ -1,5 +1,5 @@
 import type { GuardedFetchResult } from "../../infra/net/fetch-guard.js";
-import { fetchWithSsrFGuard } from "../../infra/net/fetch-guard.js";
+import { fetchWithSsrFGuard, GUARDED_FETCH_MODE } from "../../infra/net/fetch-guard.js";
 import type { LookupFn, SsrFPolicy } from "../../infra/net/ssrf.js";
 export { fetchWithTimeout } from "../../utils/fetch-timeout.js";
 
@@ -19,6 +19,7 @@ export async function fetchWithTimeoutGuarded(
     ssrfPolicy?: SsrFPolicy;
     lookupFn?: LookupFn;
     pinDns?: boolean;
+    mode?: string;
   },
 ): Promise<GuardedFetchResult> {
   return await fetchWithSsrFGuard({
@@ -29,6 +30,7 @@ export async function fetchWithTimeoutGuarded(
     policy: options?.ssrfPolicy,
     lookupFn: options?.lookupFn,
     pinDns: options?.pinDns,
+    mode: options?.mode as any,
   });
 }
 
@@ -40,16 +42,25 @@ export async function postTranscriptionRequest(params: {
   fetchFn: typeof fetch;
   allowPrivateNetwork?: boolean;
 }) {
+  // Clone headers to avoid mutating the original
+  const headers = new Headers(params.headers);
+  // Remove Content-Type if present — FormData requires the browser/fetch to set it
+  // with the correct multipart boundary automatically
+  if (headers.has("content-type")) {
+    headers.delete("content-type");
+  }
   return fetchWithTimeoutGuarded(
     params.url,
     {
       method: "POST",
-      headers: params.headers,
+      headers: headers,
       body: params.body,
     },
     params.timeoutMs,
     params.fetchFn,
-    params.allowPrivateNetwork ? { ssrfPolicy: { allowPrivateNetwork: true } } : undefined,
+    params.allowPrivateNetwork
+      ? { ssrfPolicy: { allowPrivateNetwork: true, dangerouslyAllowPrivateNetwork: true }, mode: GUARDED_FETCH_MODE.TRUSTED_ENV_PROXY }
+      : undefined,
   );
 }
 

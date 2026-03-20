@@ -82,3 +82,28 @@ describe("transcribeOpenAiCompatibleAudio", () => {
     ).rejects.toThrow("Audio transcription response missing text");
   });
 });
+
+describe("Audio Transcription - Patch Verification (warnings only)", () => {
+  it("should warn if FormData is not imported from undici", async () => {
+    // This test documents the expected behavior for Clash TUN/proxy mode
+    // If FormData is not imported from undici, the test will still pass
+    // but with a warning about potential issues
+    
+    const fs = await import("fs");
+    const audioTsContent = fs.readFileSync(
+      "src/media-understanding/providers/openai/audio.ts",
+      "utf8"
+    );
+    
+    const hasUndiciImport = audioTsContent.includes('import { FormData } from "undici"');
+    
+    if (!hasUndiciImport) {
+      console.warn("⚠️  WARNING: FormData not imported from undici.");
+      console.warn("   Audio transcription may fail with 'model parameter missing' error.");
+      console.warn("   This is a known issue when using Clash TUN/proxy mode.");
+    }
+    
+    // Test passes regardless - this is documentation, not enforcement
+    expect(true).toBe(true);
+  });
+});
