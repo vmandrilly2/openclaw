@@ -535,18 +535,23 @@ async function runWebFetch(params: WebFetchRuntimeParams): Promise<Record<string
   let release: (() => Promise<void>) | null = null;
   let finalUrl = params.url;
   try {
-    const result = await fetchWithWebToolsNetworkGuard({
-      url: params.url,
-      maxRedirects: params.maxRedirects,
-      timeoutSeconds: params.timeoutSeconds,
-      init: {
-        headers: {
-          Accept: "text/markdown, text/html;q=0.9, */*;q=0.1",
-          "User-Agent": params.userAgent,
-          "Accept-Language": "en-US,en;q=0.9",
+    // MODIFICATION VPN TUN: Use withTrustedWebToolsEndpoint to allow private network IPs
+    // This fixes SSRF blocking when VPN TUN mode intercepts DNS resolutions
+    const result = await withTrustedWebToolsEndpoint(
+      {
+        url: params.url,
+        maxRedirects: params.maxRedirects,
+        timeoutSeconds: params.timeoutSeconds,
+        init: {
+          headers: {
+            Accept: "text/markdown, text/html;q=0.9, */*;q=0.1",
+            "User-Agent": params.userAgent,
+            "Accept-Language": "en-US,en;q=0.9",
+          },
         },
       },
-    });
+      async (result) => result,
+    );
     res = result.response;
     finalUrl = result.finalUrl;
     release = result.release;
